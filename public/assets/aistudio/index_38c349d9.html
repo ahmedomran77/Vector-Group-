@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكي مجموعات التوصيل الاتجاهية للمحولات | Vector Groups</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            950: '#0a0f1a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0f1a;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+        .smooth-rotate {
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .svg-glow-cyan {
+            filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.45));
+        }
+        .svg-glow-amber {
+            filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-slate-950 font-bold text-xl">
+                    ⚡
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">محاكي مجموعات التوصيل الاتجاهية للمحولات</h1>
+                    <p class="text-xs text-slate-400">IEC 60076-11 • Transformer Vector Group Interactive Lab</p>
+                </div>
+            </div>
+
+            <!-- Live Active Badge -->
+            <div class="flex items-center gap-3 bg-slate-950 px-4 py-1.5 rounded-xl border border-slate-700/80">
+                <span class="text-xs text-slate-400">المجموعة المختارة:</span>
+                <span id="header-vg-badge" dir="ltr" class="font-mono text-xl font-bold text-amber-400 tracking-wider">Dyn11</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- Control Bar: Presets & Custom Builder -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                <div>
+                    <h2 class="text-sm font-bold text-cyan-400 uppercase tracking-wider mb-2">توصيلات صناعية شائعة (اضغط للمعاينة الفورية)</h2>
+                    <div class="flex flex-wrap gap-2" id="preset-buttons">
+                        <!-- Generated via JS -->
+                    </div>
+                </div>
+
+                <!-- Custom Builder Controls -->
+                <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 flex flex-wrap items-center gap-3">
+                    <div class="flex flex-col">
+                        <label class="text-[11px] text-slate-400 mb-1">الجهد العالي (HV)</label>
+                        <select id="sel-hv" class="bg-slate-900 border border-slate-700 text-cyan-300 font-mono font-bold text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500">
+                            <option value="D">D (Delta دلتا)</option>
+                            <option value="Y">Y (Star نجمة)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="text-[11px] text-slate-400 mb-1">الجهد المنخفض (LV)</label>
+                        <select id="sel-lv" class="bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-500">
+                            <option value="y">y (star نجمة)</option>
+                            <option value="d">d (delta دلتا)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col" id="neutral-control-wrap">
+                        <label class="text-[11px] text-slate-400 mb-1">نقطة التعادل (LV)</label>
+                        <select id="sel-neutral" class="bg-slate-900 border border-slate-700 text-emerald-300 font-mono font-bold text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-emerald-500">
+                            <option value="n">n (مُخرجة Neutral)</option>
+                            <option value="">بدون (No Neutral)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="text-[11px] text-slate-400 mb-1">رقم الساعة (الزاوية)</label>
+                        <select id="sel-clock" dir="ltr" class="bg-slate-900 border border-slate-700 text-white font-mono font-bold text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-500">
+                            <!-- Populated dynamically with valid clock numbers -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Engineering Summary Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center sm:text-right">
+                <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800/80">
+                    <div class="text-xs text-slate-400">زاوية فرق الطور (Phase Shift)</div>
+                    <div id="stat-angle" dir="ltr" class="text-lg font-mono font-bold text-amber-400 mt-0.5">-30° (330°)</div>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800/80">
+                    <div class="text-xs text-slate-400">حالة الثانوي بالنسبة للابتدائي</div>
+                    <div id="stat-leadlag" class="text-base font-bold text-emerald-400 mt-0.5">يتقدم بزاوية 30° (Lead)</div>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800/80">
+                    <div class="text-xs text-slate-400">نسبة تحويل جهد الخط ($V_{LL2}/V_{LL1}$)</div>
+                    <div id="stat-ratio" dir="ltr" class="text-base font-mono font-bold text-cyan-300 mt-0.5">1 / (√3 · a)</div>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800/80">
+                    <div class="text-xs text-slate-400">قطبية الملفات (Polarity)</div>
+                    <div id="stat-polarity" class="text-base font-bold text-slate-200 mt-0.5">قطبية قياسية (Additive/Standard)</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Visual Simulation Grid (3 Interactive Panels) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Panel 1: Winding Connection & Core Limb Diagram (5 cols) -->
+            <div class="lg:col-span-5 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>
+                            ١. توصيل الملفات على القلب الحديدي
+                        </h3>
+                        <p class="text-xs text-slate-400">مخطط اللوحة الاسمية (Nameplate Internal Wiring)</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span class="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">HV</span>
+                        <span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">LV</span>
+                    </div>
+                </div>
+
+                <!-- Dynamic Winding SVG -->
+                <div class="w-full bg-slate-950/90 rounded-xl border border-slate-800/90 p-2 flex items-center justify-center my-auto">
+                    <svg id="winding-svg" viewBox="0 0 420 360" class="w-full h-auto max-h-[360px]" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Rendered dynamically via JS -->
+                    </svg>
+                </div>
+
+                <div id="wiring-explanation" class="mt-3 text-xs text-slate-300 bg-slate-900/90 p-3 rounded-xl border border-slate-800 leading-relaxed">
+                    <!-- Dynamic explanation -->
+                </div>
+            </div>
+
+            <!-- Panel 2: Superimposed Phasor Diagram (4 cols) -->
+            <div class="lg:col-span-4 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                            ٢. مخطط المتجهات (Phasor Diagram)
+                        </h3>
+                        <p class="text-xs text-slate-400">تطابق توازي الملفات على نفس العمود</p>
+                    </div>
+                    <button id="btn-toggle-guides" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg border border-slate-700 transition">
+                        إخفاء خطوط التوازي
+                    </button>
+                </div>
+
+                <!-- Dynamic Phasor SVG -->
+                <div class="w-full bg-slate-950/90 rounded-xl border border-slate-800/90 p-2 flex items-center justify-center my-auto">
+                    <svg id="phasor-svg" viewBox="0 0 360 360" class="w-full h-auto max-h-[360px]" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Rendered dynamically via JS -->
+                    </svg>
+                </div>
+
+                <div class="mt-3 flex items-center justify-between text-xs text-slate-400 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-cyan-400 inline-block"></span> جهد الابتدائي (HV)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span> جهد الثانوي (LV)</span>
+                </div>
+            </div>
+
+            <!-- Panel 3: Clock Face Notation (3 cols) -->
+            <div class="lg:col-span-3 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+                        ٣. تمثيل الساعة
+                    </h3>
+                    <p class="text-xs text-slate-400">كل ساعة = 30° فرق طور</p>
+                </div>
+
+                <!-- Dynamic Clock SVG -->
+                <div class="w-full bg-slate-950/90 rounded-xl border border-slate-800/90 p-2 flex items-center justify-center my-auto">
+                    <svg id="clock-svg" viewBox="0 0 300 300" class="w-full h-auto max-h-[300px]" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Rendered dynamically via JS -->
+                    </svg>
+                </div>
+
+                <div class="mt-3 space-y-1.5 text-xs bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-400">عقرب الدقائق (ثابت 12):</span>
+                        <span class="font-mono font-bold text-cyan-400">HV (1U)</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-400">عقرب الساعات (متحرك):</span>
+                        <span id="clock-lv-label" class="font-mono font-bold text-amber-400">LV (2U) → 11</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Bottom Section: Industrial Notes & Parallel Operation Safety Checker -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Engineering Notes & Applications (7 cols) -->
+            <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
+                <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
+                    <span class="text-xl">🏭</span>
+                    <h3 class="text-base font-bold text-white">التحليل الهندسي والتطبيقات العملية في المصانع</h3>
+                </div>
+
+                <div id="engineering-details" class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                    <!-- Dynamic rich text based on selected vector group -->
+                </div>
+            </div>
+
+            <!-- Parallel Operation Compatibility Checker (5 cols) -->
+            <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center gap-2 border-b border-slate-800 pb-3 mb-3">
+                        <span class="text-xl">🔌</span>
+                        <div>
+                            <h3 class="text-base font-bold text-white">فاحص التوصيل على التوازي (Parallel Check)</h3>
+                            <p class="text-xs text-slate-400">اختبر إمكانية ربط المحول الحالي مع محول آخر على نفس الـ Busbar</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                            <div class="text-[11px] text-slate-400">المحول الأول (الحالي)</div>
+                            <div id="par-tr1" dir="ltr" class="font-mono text-lg font-bold text-amber-400 mt-1">Dyn11</div>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                            <label for="sel-par-tr2" class="text-[11px] text-slate-400 block">المحول الثاني (المراد ربطه)</label>
+                            <select id="sel-par-tr2" dir="ltr" class="mt-1 w-full bg-slate-900 border border-slate-700 text-cyan-300 font-mono text-base font-bold rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-500">
+                                <option value="Dyn11">Dyn11 (ABB 1600kVA)</option>
+                                <option value="Dyn5" selected>Dyn5 (ABB 1000kVA)</option>
+                                <option value="Dyn1">Dyn1</option>
+                                <option value="Yyn0">Yyn0</option>
+                                <option value="Yd11">Yd11</option>
+                                <option value="Yd1">Yd1</option>
+                                <option value="Dd0">Dd0</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="parallel-result-box" class="p-4 rounded-xl border transition-all duration-300">
+                    <!-- Dynamic Safe / Danger Result -->
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500 mt-8">
+        أداة تعليمية تفاعلية لهندسة القوى الكهربائية • مطابقة للمواصفة القياسية IEC 60076-11
+    </footer>
+
+    <script>
+        /**
+         * State & Configuration for Transformer Vector Groups
+         */
+        const state = {
+            hv: 'D',        // 'D' | 'Y'
+            lv: 'y',        // 'd' | 'y'
+            neutral: 'n',   // 'n' | ''
+            clock: 11,      // 0..11
+            showGuides: true
+        };
+
+        const presets = [
+            { label: 'Dyn11', tag: 'القياسي / ABB 1600', hv: 'D', lv: 'y', neutral: 'n', clock: 11 },
+            { label: 'Dyn1',  tag: 'تأخر 30°',          hv: 'D', lv: 'y', neutral: 'n', clock: 1 },
+            { label: 'Dyn5',  tag: 'ABB 1000 / معكوس',   hv: 'D', lv: 'y', neutral: 'n', clock: 5 },
+            { label: 'Yyn0',  tag: 'نجمة-نجمة 0°',      hv: 'Y', lv: 'y', neutral: 'n', clock: 0 },
+            { label: 'Yyn6',  tag: 'نجمة معكوسة 180°',   hv: 'Y', lv: 'y', neutral: 'n', clock: 6 },
+            { label: 'Yd11',  tag: 'محطات الرفع',        hv: 'Y', lv: 'd', neutral: '',  clock: 11 },
+            { label: 'Yd1',   tag: 'محطات الرفع',        hv: 'Y', lv: 'd', neutral: '',  clock: 1 },
+            { label: 'Dd0',   tag: 'دلتا-دلتا',         hv: 'D', lv: 'd', neutral: '',  clock: 0 },
+            { label: 'Dd6',   tag: 'دلتا معكوسة',       hv: 'D', lv: 'd', neutral: '',  clock: 6 }
+        ];
+
+        // DOM Elements
+        const selHv = document.getElementById('sel-hv');
+        const selLv = document.getElementById('sel-lv');
+        const selNeutral = document.getElementById('sel-neutral');
+        const neutralWrap = document.getElementById('neutral-control-wrap');
+        const selClock = document.getElementById('sel-clock');
+        const presetContainer = document.getElementById('preset-buttons');
+        const btnToggleGuides = document.getElementById('btn-toggle-guides');
+        const selParTr2 = document.getElementById('sel-par-tr2');
+
+        /**
+         * Returns valid clock hours based on HV and LV winding connection types.
+         * Same winding types (Yy, Dd) -> Even clock numbers (0, 2, 4, 6, 8, 10)
+         * Different winding types (Dy, Yd) -> Odd clock numbers (1, 3, 5, 7, 9, 11)
+         */
+        function getValidClocks(hv, lv) {
+            const isSameType = (hv.toLowerCase() === lv.toLowerCase());
+            return isSameType ? [0, 2, 4, 6, 8, 10] : [1, 3, 5, 7, 9, 11];
+        }
+
+        function getVectorGroupCode() {
+            const nPart = (state.lv === 'y') ? state.neutral : '';
+            return `${state.hv}${state.lv}${nPart}${state.clock}`;
+        }
+
+        function populateClockSelect() {
+            const valid = getValidClocks(state.hv, state.lv);
+            if (!valid.includes(state.clock)) {
+                // Default to 11 for Dy/Yd, or 0 for Yy/Dd
+                state.clock = valid.includes(11) ? 11 : 0;
+            }
+            selClock.innerHTML = valid.map(h => {
+                const deg = h * 30;
+                const rel = h === 0 ? '0°' : (h === 11 ? '-30° / 330°' : `${deg}°`);
+                return `<option value="${h}" ${h === state.clock ? 'selected' : ''}>${h} (${rel})</option>`;
+            }).join('');
+        }
+
+        function renderPresets() {
+            const currentCode = getVectorGroupCode();
+            presetContainer.innerHTML = presets.map(p => {
+                const isActive = (p.label === currentCode);
+                const activeClasses = isActive
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/25 font-extrabold'
+                    : 'bg-slate-900/90 text-slate-200 border-slate-700 hover:border-cyan-500/60 hover:bg-slate-800';
+                return `
+                    <button onclick="applyPreset('${p.hv}', '${p.lv}', '${p.neutral}', ${p.clock})"
+                        class="px-3 py-1.5 rounded-xl border text-xs transition-all flex items-center gap-1.5 ${activeClasses}">
+                        <span dir="ltr" class="font-mono font-bold text-sm">${p.label}</span>
+                        <span class="opacity-75 text-[10px] hidden sm:inline">(${p.tag})</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        window.applyPreset = function(hv, lv, neutral, clock) {
+            state.hv = hv;
+            state.lv = lv;
+            state.neutral = neutral;
+            state.clock = clock;
+
+            selHv.value = hv;
+            selLv.value = lv;
+            selNeutral.value = neutral;
+            populateClockSelect();
+            updateAll();
+        };
+
+        /**
+         * Updates all cards, diagrams, and calculations
+         */
+        function updateAll() {
+            // Toggle neutral dropdown visibility
+            if (state.lv === 'y') {
+                neutralWrap.classList.remove('opacity-40', 'pointer-events-none');
+            } else {
+                neutralWrap.classList.add('opacity-40', 'pointer-events-none');
+            }
+
+            const code = getVectorGroupCode();
+            document.getElementById('header-vg-badge').textContent = code;
+            document.getElementById('par-tr1').textContent = code;
+
+            renderPresets();
+            updateStats();
+            renderWindingDiagram();
+            renderPhasorDiagram();
+            renderClockDiagram();
+            updateEngineeringNotes();
+            updateParallelChecker();
+        }
+
+        function updateStats() {
+            const c = state.clock;
+            const lagDeg = c * 30;
+            const leadDeg = (360 - lagDeg) % 360;
+
+            const angleEl = document.getElementById('stat-angle');
+            const leadLagEl = document.getElementById('stat-leadlag');
+            const ratioEl = document.getElementById('stat-ratio');
+            const polEl = document.getElementById('stat-polarity');
+
+            if (c === 0) {
+                angleEl.textContent = '0° (In-Phase)';
+                leadLagEl.textContent = 'متطابق في الطور تماماً (0°)';
+                leadLagEl.className = 'text-base font-bold text-cyan-400 mt-0.5';
+            } else if (c === 6) {
+                angleEl.textContent = '180° (Out-of-Phase)';
+                leadLagEl.textContent = 'معكوس الطور تماماً (180°)';
+                leadLagEl.className = 'text-base font-bold text-rose-400 mt-0.5';
+            } else if (c > 6) {
+                angleEl.textContent = `-${leadDeg}° (أو +${lagDeg}°)`;
+                leadLagEl.textContent = `يتقدم على الابتدائي بـ ${leadDeg}° (Lead)`;
+                leadLagEl.className = 'text-base font-bold text-emerald-400 mt-0.5';
+            } else {
+                angleEl.textContent = `+${lagDeg}° (Lag)`;
+                leadLagEl.textContent = `يتأخر عن الابتدائي بـ ${lagDeg}° (Lag)`;
+                leadLagEl.className = 'text-base font-bold text-amber-400 mt-0.5';
+            }
+
+            // Voltage ratio V_LL2 / V_LL1 where a = N1 / N2 (turns per phase ratio)
+            if (state.hv === 'D' && state.lv === 'y') {
+                ratioEl.textContent = '√3 / a  (V_LL2 / V_LL1)';
+            } else if (state.hv === 'Y' && state.lv === 'd') {
+                ratioEl.textContent = '1 / (√3 · a)';
+            } else {
+                ratioEl.textContent = '1 / a  (V_LL2 / V_LL1)';
+            }
+
+            // Polarity check (clocks 5, 6, 7, 8, 9, 10 -> inverted polarity on LV compared to standard 11, 0, 1)
+            const isInverted = [4, 5, 6, 7, 8].includes(c);
+            if (isInverted) {
+                polEl.textContent = 'قطبية معكوسة (عكس أطراف الثانوي 180°)';
+                polEl.className = 'text-sm font-bold text-rose-400 mt-0.5';
+            } else {
+                polEl.textContent = 'قطبية قياسية (Standard Polarity)';
+                polEl.className = 'text-sm font-bold text-slate-200 mt-0.5';
+            }
+        }
+
+        /**
+         * PANEL 1: Winding Connection & Core Limb Diagram (SVG)
+         * Matches IEC 60076-11 Nameplate Style (like the ABB nameplates)
+         */
+        function renderWindingDiagram() {
+            const svg = document.getElementById('winding-svg');
+            const c = state.clock;
+            const isLvInverted = [4, 5, 6, 7, 8].includes(c);
+
+            // Limb X positions (Left to Right: Phase U, Phase V, Phase W)
+            const cols = [95, 210, 325];
+            const hvLabels = ['1U', '1V', '1W'];
+            const lvLabels = ['2U', '2V', '2W'];
+
+            let html = `
+                <defs>
+                    <pattern id="core-grid" width="8" height="8" patternUnits="userSpaceOnUse">
+                        <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#1e293b" stroke-width="0.6"/>
+                    </pattern>
+                </defs>
+
+                <!-- Iron Core Yokes (Top & Bottom background hint) -->
+                <rect x="55" y="45" width="310" height="270" rx="12" fill="url(#core-grid)" stroke="#1e293b" stroke-width="1.5"/>
+                <text x="210" y="24" text-anchor="middle" fill="#64748b" font-size="11" font-family="Cairo">القلب الحديدي ثلاثي الأعمدة (3-Limb Core)</text>
+            `;
+
+            // Draw 3 Limbs & Coils
+            cols.forEach((x, idx) => {
+                // Core vertical limb
+                html += `<rect x="${x - 8}" y="45" width="16" height="270" fill="#1e293b" rx="3"/>`;
+
+                // --- TOP COIL: LV Winding (2U, 2V, 2W) ---
+                // Coil box
+                html += `
+                    <rect x="${x - 16}" y="68" width="32" height="72" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="2.2"/>
+                    <line x1="${x - 16}" y1="86" x2="${x + 16}" y2="86" stroke="#fbbf24" stroke-width="1" stroke-opacity="0.4"/>
+                    <line x1="${x - 16}" y1="104" x2="${x + 16}" y2="104" stroke="#fbbf24" stroke-width="1" stroke-opacity="0.4"/>
+                    <line x1="${x - 16}" y1="122" x2="${x + 16}" y2="122" stroke="#fbbf24" stroke-width="1" stroke-opacity="0.4"/>
+                    <!-- Polarity Dot always at top of coil -->
+                    <circle cx="${x - 23}" cy="74" r="3.5" fill="#fbbf24"/>
+                `;
+
+                // --- BOTTOM COIL: HV Winding (1U, 1V, 1W) ---
+                html += `
+                    <rect x="${x - 18}" y="205" width="36" height="82" rx="4" fill="#0f172a" stroke="#22d3ee" stroke-width="2.2"/>
+                    <line x1="${x - 18}" y1="225" x2="${x + 18}" y2="225" stroke="#22d3ee" stroke-width="1" stroke-opacity="0.4"/>
+                    <line x1="${x - 18}" y1="246" x2="${x + 18}" y2="246" stroke="#22d3ee" stroke-width="1" stroke-opacity="0.4"/>
+                    <line x1="${x - 18}" y1="267" x2="${x + 18}" y2="267" stroke="#22d3ee" stroke-width="1" stroke-opacity="0.4"/>
+                    <!-- Polarity Dot always at top of coil -->
+                    <circle cx="${x - 25}" cy="212" r="3.5" fill="#22d3ee"/>
+                `;
+            });
+
+            // --- LV WIRING (Top Section: y=40 to y=165) ---
+            if (state.lv === 'y') {
+                if (!isLvInverted) {
+                    // Standard Star (like ABB Dyn11): Top ends shorted to 2N, Bottom ends go to 2U, 2V, 2W
+                    html += `<line x1="45" y1="50" x2="${cols[2]}" y2="50" stroke="#10b981" stroke-width="2.5"/>`;
+                    if (state.neutral === 'n') {
+                        html += `
+                            <circle cx="45" cy="50" r="4.5" fill="#10b981"/>
+                            <text x="36" y="46" text-anchor="end" fill="#34d399" font-family="JetBrains Mono" font-weight="bold" font-size="12">2N</text>
+                        `;
+                    }
+                    cols.forEach((x, i) => {
+                        // Top lead to neutral bus
+                        html += `<line x1="${x}" y1="68" x2="${x}" y2="50" stroke="#10b981" stroke-width="2"/>`;
+                        html += `<circle cx="${x}" cy="50" r="3" fill="#10b981"/>`;
+                        // Bottom lead to terminal
+                        html += `<line x1="${x}" y1="140" x2="${x}" y2="162" stroke="#fbbf24" stroke-width="2.2"/>`;
+                        html += `<circle cx="${x}" cy="162" r="4" fill="#0f172a" stroke="#fbbf24" stroke-width="2"/>`;
+                        html += `<text x="${x + 16}" y="166" fill="#fbbf24" font-family="JetBrains Mono" font-weight="bold" font-size="12">${lvLabels[i]}</text>`;
+                    });
+                } else {
+                    // Inverted Star (like ABB Dyn5): Bottom ends shorted to 2N, Top ends go to 2U, 2V, 2W!
+                    html += `<line x1="45" y1="158" x2="${cols[2]}" y2="158" stroke="#10b981" stroke-width="2.5"/>`;
+                    if (state.neutral === 'n') {
+                        html += `
+                            <circle cx="45" cy="158" r="4.5" fill="#10b981"/>
+                            <text x="36" y="162" text-anchor="end" fill="#34d399" font-family="JetBrains Mono" font-weight="bold" font-size="12">2N</text>
+                        `;
+                    }
+                    cols.forEach((x, i) => {
+                        // Bottom lead to neutral bus
+                        html += `<line x1="${x}" y1="140" x2="${x}" y2="158" stroke="#10b981" stroke-width="2"/>`;
+                        html += `<circle cx="${x}" cy="158" r="3" fill="#10b981"/>`;
+                        // Top lead to terminal
+                        html += `<line x1="${x}" y1="68" x2="${x}" y2="44" stroke="#fbbf24" stroke-width="2.2"/>`;
+                        html += `<circle cx="${x}" cy="44" r="4" fill="#0f172a" stroke="#fbbf24" stroke-width="2"/>`;
+                        html += `<text x="${x + 16}" y="47" fill="#fbbf24" font-family="JetBrains Mono" font-weight="bold" font-size="12">${lvLabels[i]}</text>`;
+                    });
+                }
+            } else {
+                // LV Delta ('d')
+                const isShiftRight = [1, 2, 7, 8].includes(c);
+                cols.forEach((x, i) => {
+                    html += `<line x1="${x}" y1="140" x2="${x}" y2="162" stroke="#fbbf24" stroke-width="2.2"/>`;
+                    html += `<circle cx="${x}" cy="162" r="4" fill="#0f172a" stroke="#fbbf24" stroke-width="2"/>`;
+                    html += `<text x="${x + 16}" y="166" fill="#fbbf24" font-family="JetBrains Mono" font-weight="bold" font-size="12">${lvLabels[i]}</text>`;
+                });
+                if (!isShiftRight) {
+                    html += `
+                        <path d="M ${cols[0]} 68 L ${cols[0]} 52 L ${cols[1]} 152" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 2"/>
+                        <path d="M ${cols[1]} 68 L ${cols[1]} 52 L ${cols[2]} 152" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 2"/>
+                        <path d="M ${cols[2]} 68 L ${cols[2]} 44 L ${cols[0]} 44 L ${cols[0]} 152" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 2"/>
+                    `;
+                } else {
+                    html += `
+                        <path d="M ${cols[1]} 68 L ${cols[1]} 52 L ${cols[0]} 152" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 2"/>
+                        <path d="M ${cols[2]} 68 L ${cols[2]} 52 L ${cols[1]} 152" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 2"/>
+                        <path d="M ${cols[0]} 68 L ${cols[0]} 44 L ${cols[2]} 44 L ${cols[2]} 152" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 2"/>
+                    `;
+                }
+            }
+
+            // Separator Line between LV and HV
+            html += `<line x1="35" y1="176" x2="385" y2="176" stroke="#334155" stroke-width="1" stroke-dasharray="6 4"/>`;
+
+            // --- HV WIRING (Bottom Section: y=185 to y=340) ---
+            cols.forEach((x, i) => {
+                // Top terminal bushings (1U, 1V, 1W)
+                html += `<line x1="${x}" y1="205" x2="${x}" y2="188" stroke="#22d3ee" stroke-width="2.2"/>`;
+                html += `<circle cx="${x}" cy="188" r="4" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>`;
+                html += `<text x="${x - 16}" y="191" text-anchor="end" fill="#22d3ee" font-family="JetBrains Mono" font-weight="bold" font-size="12">${hvLabels[i]}</text>`;
+            });
+
+            if (state.hv === 'D') {
+                // Determine Delta closure direction:
+                // For Dyn11 / Dyn5: Bottom of U -> Top of V (or reverse for Dyn1)
+                const isLag30 = [1, 7].includes(c);
+                if (!isLag30) {
+                    // Dyn11 / Dyn5 standard ABB Delta links (diagonal jumpers from bottom to next top)
+                    html += `
+                        <path d="M ${cols[0]} 287 L ${cols[0]} 305 L ${cols[1] - 24} 195 L ${cols[1]} 195" fill="none" stroke="#22d3ee" stroke-width="2"/>
+                        <path d="M ${cols[1]} 287 L ${cols[1]} 305 L ${cols[2] - 24} 195 L ${cols[2]} 195" fill="none" stroke="#22d3ee" stroke-width="2"/>
+                        <path d="M ${cols[2]} 287 L ${cols[2]} 325 L ${cols[0] - 32} 325 L ${cols[0] - 32} 195 L ${cols[0]} 195" fill="none" stroke="#22d3ee" stroke-width="2"/>
+                    `;
+                } else {
+                    // Dyn1 / Dyn7 reversed Delta links
+                    html += `
+                        <path d="M ${cols[1]} 287 L ${cols[1]} 305 L ${cols[0] + 24} 195 L ${cols[0]} 195" fill="none" stroke="#22d3ee" stroke-width="2"/>
+                        <path d="M ${cols[2]} 287 L ${cols[2]} 305 L ${cols[1] + 24} 195 L ${cols[1]} 195" fill="none" stroke="#22d3ee" stroke-width="2"/>
+                        <path d="M ${cols[0]} 287 L ${cols[0]} 325 L ${cols[2] + 32} 325 L ${cols[2] + 32} 195 L ${cols[2]} 195" fill="none" stroke="#22d3ee" stroke-width="2"/>
+                    `;
+                }
+            } else {
+                // HV Star ('Y')
+                html += `<line x1="${cols[0]}" y1="308" x2="${cols[2]}" y2="308" stroke="#22d3ee" stroke-width="2.5"/>`;
+                cols.forEach(x => {
+                    html += `<line x1="${x}" y1="287" x2="${x}" y2="308" stroke="#22d3ee" stroke-width="2"/>`;
+                    html += `<circle cx="${x}" cy="308" r="3" fill="#22d3ee"/>`;
+                });
+            }
+
+            svg.innerHTML = html;
+
+            // Update wiring text explanation
+            const expEl = document.getElementById('wiring-explanation');
+            if (state.hv === 'D' && state.lv === 'y') {
+                if (c === 11) {
+                    expEl.innerHTML = `<strong class="text-amber-400">توصيل Dyn11 (مطابق للوحة ABB 1600kVA):</strong> في الثانوي النجمة، تم قصر <strong>الأطراف العلوية</strong> معاً لتكوين نقطة التعادل <code class="text-emerald-400">2N</code>، بينما قُفلت دلتا الابتدائي بربط نهاية كل ملف ببداية الملف التالي لليمين.`;
+                } else if (c === 5) {
+                    expEl.innerHTML = `<strong class="text-rose-400">توصيل Dyn5 (مطابق للوحة ABB 1000kVA):</strong> لاحظ نزول خط التعادل <code class="text-emerald-400">2N</code> لقصر <strong>الأطراف السفلية</strong> بدلاً من العلوية! هذا العكس يقلب قطبية الثانوي بزاوية <span dir="ltr">180°</span> (<span dir="ltr">11 - 6 = 5</span>).`;
+                } else if (c === 1) {
+                    expEl.innerHTML = `<strong class="text-cyan-400">توصيل Dyn1:</strong> النجمة في الثانوي قياسية (التعادل بالأعلى)، لكن تم عكس اتجاه قفل حلقة الدلتا في الابتدائي، مما يجعل جهد الثانوي يتأخر بزاوية <span dir="ltr">30°</span> (الساعة 1).`;
+                } else {
+                    expEl.innerHTML = `توصيل دلتا في الابتدائي (<code class="text-cyan-400">D</code>) مع نجمة في الثانوي (<code class="text-amber-400">y</code>) بترتيب أطراف يعطي إزاحة زاوية قدرها <span dir="ltr" class="font-mono font-bold">${c * 30}°</span> (الساعة ${c}).`;
+                }
+            } else {
+                expEl.innerHTML = `الابتدائي موصل <strong>${state.hv === 'D' ? 'دلتا (D)' : 'نجمة (Y)'}</strong> والثانوي موصل <strong>${state.lv === 'd' ? 'دلتا (d)' : 'نجمة (y)'}</strong>. الأقطاب المميزة بنقطة (<span class="text-amber-400">•</span>) على نفس العمود لها نفس اتجاه الجهد اللحظي.`;
+            }
+        }
+
+        /**
+         * PANEL 2: Superimposed Phasor Diagram (SVG)
+         * Shows HV triangle/star in Cyan and LV star/triangle in Amber with exact 30*clock rotation
+         */
+        function renderPhasorDiagram() {
+            const svg = document.getElementById('phasor-svg');
+            const cx = 180, cy = 180;
+            const R_hv = 115;
+            const R_lv = 78;
+            const shiftDeg = state.clock * 30; // Clockwise lag angle from 12 o'clock
+
+            // Helper: polar to cartesian (0 deg = 12 o'clock = top, clockwise positive)
+            function pt(radius, degClockwiseFromTop) {
+                const rad = (degClockwiseFromTop - 90) * Math.PI / 180;
+                return {
+                    x: cx + radius * Math.cos(rad),
+                    y: cy + radius * Math.sin(rad)
+                };
+            }
+
+            // Helper: draw SVG arrow line
+            function arrow(x1, y1, x2, y2, color, width = 2.5, dashed = false) {
+                const angle = Math.atan2(y2 - y1, x2 - x1);
+                const headLen = 10;
+                const ax1 = x2 - headLen * Math.cos(angle - Math.PI / 6);
+                const ay1 = y2 - headLen * Math.sin(angle - Math.PI / 6);
+                const ax2 = x2 - headLen * Math.cos(angle + Math.PI / 6);
+                const ay2 = y2 - headLen * Math.sin(angle + Math.PI / 6);
+                const dashAttr = dashed ? 'stroke-dasharray="4 3"' : '';
+                return `
+                    <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" ${dashAttr} stroke-linecap="round"/>
+                    <polygon points="${x2},${y2} ${ax1},${ay1} ${ax2},${ay2}" fill="${color}"/>
+                `;
+            }
+
+            let html = `
+                <!-- Reference Grid Circles -->
+                <circle cx="${cx}" cy="${cy}" r="${R_hv}" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3"/>
+                <circle cx="${cx}" cy="${cy}" r="${R_lv}" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3"/>
+                <line x1="${cx}" y1="20" x2="${cx}" y2="340" stroke="#1e293b" stroke-width="1"/>
+                <line x1="20" y1="${cy}" x2="340" y2="${cy}" stroke="#1e293b" stroke-width="1"/>
+            `;
+
+            // --- 1. HV PHASORS (Cyan) - Reference 1U at 0 deg (12 o'clock) ---
+            const hvU = pt(R_hv, 0);
+            const hvV = pt(R_hv, 120);
+            const hvW = pt(R_hv, 240);
+
+            if (state.hv === 'D') {
+                // Draw Delta Triangle with vertex 1U at top (0 deg)
+                html += `
+                    <polygon points="${hvU.x},${hvU.y} ${hvV.x},${hvV.y} ${hvW.x},${hvW.y}"
+                        fill="rgba(34, 211, 238, 0.06)" stroke="#22d3ee" stroke-width="2.2"/>
+                    ${arrow(hvV.x, hvV.y, hvU.x, hvU.y, '#22d3ee', 2.4)}
+                    ${arrow(hvW.x, hvW.y, hvV.x, hvV.y, '#22d3ee', 2.4)}
+                    ${arrow(hvU.x, hvU.y, hvW.x, hvW.y, '#22d3ee', 2.4)}
+                `;
+            } else {
+                // Draw HV Star
+                html += `
+                    ${arrow(cx, cy, hvU.x, hvU.y, '#22d3ee', 2.4)}
+                    ${arrow(cx, cy, hvV.x, hvV.y, '#22d3ee', 2.4)}
+                    ${arrow(cx, cy, hvW.x, hvW.y, '#22d3ee', 2.4)}
+                `;
+            }
+
+            // HV Vertex Labels
+            const lblHvU = pt(R_hv + 18, 0);
+            const lblHvV = pt(R_hv + 20, 120);
+            const lblHvW = pt(R_hv + 20, 240);
+            html += `
+                <text x="${lblHvU.x}" y="${lblHvU.y + 4}" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-weight="bold" font-size="13">1U</text>
+                <text x="${lblHvV.x}" y="${lblHvV.y + 4}" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-weight="bold" font-size="13">1V</text>
+                <text x="${lblHvW.x}" y="${lblHvW.y + 4}" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-weight="bold" font-size="13">1W</text>
+            `;
+
+            // --- 2. LV PHASORS (Amber) - Shifted by shiftDeg ---
+            const lvU = pt(R_lv, shiftDeg);
+            const lvV = pt(R_lv, shiftDeg + 120);
+            const lvW = pt(R_lv, shiftDeg + 240);
+
+            if (state.lv === 'y') {
+                // LV Star
+                html += `
+                    ${arrow(cx, cy, lvU.x, lvU.y, '#fbbf24', 2.6)}
+                    ${arrow(cx, cy, lvV.x, lvV.y, '#fbbf24', 2.6)}
+                    ${arrow(cx, cy, lvW.x, lvW.y, '#fbbf24', 2.6)}
+                `;
+            } else {
+                // LV Delta
+                html += `
+                    <polygon points="${lvU.x},${lvU.y} ${lvV.x},${lvV.y} ${lvW.x},${lvW.y}"
+                        fill="rgba(251, 191, 36, 0.08)" stroke="#fbbf24" stroke-width="2.2"/>
+                    ${arrow(lvV.x, lvV.y, lvU.x, lvU.y, '#fbbf24', 2.4)}
+                    ${arrow(lvW.x, lvW.y, lvV.x, lvV.y, '#fbbf24', 2.4)}
+                    ${arrow(lvU.x, lvU.y, lvW.x, lvW.y, '#fbbf24', 2.4)}
+                `;
+            }
+
+            // LV Vertex Labels
+            const lblLvU = pt(R_lv + 16, shiftDeg);
+            const lblLvV = pt(R_lv + 16, shiftDeg + 120);
+            const lblLvW = pt(R_lv + 16, shiftDeg + 240);
+            html += `
+                <text x="${lblLvU.x}" y="${lblLvU.y + 4}" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-weight="bold" font-size="12">2U</text>
+                <text x="${lblLvV.x}" y="${lblLvV.y + 4}" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-weight="bold" font-size="12">2V</text>
+                <text x="${lblLvW.x}" y="${lblLvW.y + 4}" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-weight="bold" font-size="12">2W</text>
+            `;
+
+            // --- 3. Parallel Alignment Guides & Angle Arc ---
+            if (state.showGuides) {
+                // Draw dashed reference line from center through 1U (12 o'clock) and 2U
+                const extHv = pt(R_hv + 6, 0);
+                const extLv = pt(R_hv + 6, shiftDeg);
+                html += `
+                    <line x1="${cx}" y1="${cy}" x2="${extHv.x}" y2="${extHv.y}" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.7"/>
+                    <line x1="${cx}" y1="${cy}" x2="${extLv.x}" y2="${extLv.y}" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.85"/>
+                `;
+
+                // Draw angle arc between 1U (0 deg) and 2U (shiftDeg)
+                if (state.clock !== 0) {
+                    const arcR = 38;
+                    const startPt = pt(arcR, 0);
+                    const endPt = pt(arcR, shiftDeg);
+                    const largeArc = shiftDeg > 180 ? 1 : 0;
+                    html += `
+                        <path d="M ${startPt.x} ${startPt.y} A ${arcR} ${arcR} 0 ${largeArc} 1 ${endPt.x} ${endPt.y}"
+                            fill="none" stroke="#10b981" stroke-width="2.5"/>
+                    `;
+                    const midAngle = shiftDeg / 2;
+                    const txtPt = pt(arcR + 16, midAngle);
+                    html += `
+                        <text x="${txtPt.x}" y="${txtPt.y + 4}" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-weight="bold" font-size="11">${shiftDeg}°</text>
+                    `;
+                }
+            }
+
+            // Center Neutral Point
+            html += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#10b981" stroke="#0f172a" stroke-width="1.5"/>`;
+            if (state.lv === 'y' && state.neutral === 'n') {
+                html += `<text x="${cx - 12}" y="${cy + 14}" fill="#34d399" font-family="JetBrains Mono" font-weight="bold" font-size="11">2N</text>`;
+            }
+
+            svg.innerHTML = html;
+        }
+
+        /**
+         * PANEL 3: Clock Face Notation (SVG)
+         */
+        function renderClockDiagram() {
+            const svg = document.getElementById('clock-svg');
+            const cx = 150, cy = 150, r = 122;
+            const hourAngle = state.clock * 30;
+
+            let html = `
+                <!-- Outer Bezel -->
+                <circle cx="${cx}" cy="${cy}" r="${r + 8}" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+                <circle cx="${cx}" cy="${cy}" r="${r}" fill="#090d16" stroke="#1e293b" stroke-width="1.5"/>
+            `;
+
+            // Angle Sector Wedge between 12 and selected hour
+            if (state.clock !== 0) {
+                const wedgeR = 85;
+                const rad = (hourAngle - 90) * Math.PI / 180;
+                const ex = cx + wedgeR * Math.cos(rad);
+                const ey = cy + wedgeR * Math.sin(rad);
+                const largeArc = hourAngle > 180 ? 1 : 0;
+                html += `
+                    <path d="M ${cx} ${cy} L ${cx} ${cy - wedgeR} A ${wedgeR} ${wedgeR} 0 ${largeArc} 1 ${ex} ${ey} Z"
+                        fill="rgba(251, 191, 36, 0.12)" stroke="rgba(251, 191, 36, 0.35)" stroke-width="1"/>
+                `;
+            }
+
+            // Hour Ticks & Numbers (1 to 12)
+            for (let h = 1; h <= 12; h++) {
+                const deg = h * 30;
+                const rad = (deg - 90) * Math.PI / 180;
+                const x1 = cx + (r - 8) * Math.cos(rad);
+                const y1 = cy + (r - 8) * Math.sin(rad);
+                const x2 = cx + (r - 2) * Math.cos(rad);
+                const y2 = cy + (r - 2) * Math.sin(rad);
+
+                const tx = cx + (r - 23) * Math.cos(rad);
+                const ty = cy + (r - 23) * Math.sin(rad);
+
+                const isSelected = (h % 12) === state.clock;
+                const isTwelve = (h === 12);
+
+                let numColor = '#94a3b8';
+                let fontSize = '13';
+                if (isSelected) {
+                    numColor = '#fbbf24';
+                    fontSize = '16';
+                } else if (isTwelve) {
+                    numColor = '#22d3ee';
+                    fontSize = '15';
+                }
+
+                html += `
+                    <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isSelected ? '#fbbf24' : '#475569'}" stroke-width="${isSelected ? '3' : '1.5'}"/>
+                    <text x="${tx}" y="${ty + 5}" text-anchor="middle" fill="${numColor}" font-family="JetBrains Mono" font-weight="bold" font-size="${fontSize}">${h}</text>
+                `;
+            }
+
+            // Minute Hand (Fixed at 12 o'clock -> HV Reference)
+            html += `
+                <g class="svg-glow-cyan">
+                    <line x1="${cx}" y1="${cy + 12}" x2="${cx}" y2="${cy - 88}" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round"/>
+                    <polygon points="${cx},${cy - 95} ${cx - 5},${cy - 82} ${cx + 5},${cy - 82}" fill="#22d3ee"/>
+                </g>
+            `;
+
+            // Hour Hand (Points to state.clock -> LV Vector)
+            html += `
+                <g style="transform-origin: ${cx}px ${cy}px; transform: rotate(${hourAngle}deg);" class="smooth-rotate svg-glow-amber">
+                    <line x1="${cx}" y1="${cy + 10}" x2="${cx}" y2="${cy - 62}" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+                    <polygon points="${cx},${cy - 70} ${cx - 6},${cy - 56} ${cx + 6},${cy - 56}" fill="#fbbf24"/>
+                </g>
+            `;
+
+            // Center Pin
+            html += `
+                <circle cx="${cx}" cy="${cy}" r="7" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
+                <circle cx="${cx}" cy="${cy}" r="2.5" fill="#22d3ee"/>
+            `;
+
+            svg.innerHTML = html;
+            document.getElementById('clock-lv-label').textContent = `LV (2U) → الساعة ${state.clock}`;
+        }
+
+        /**
+         * Updates Engineering Details Card
+         */
+        function updateEngineeringNotes() {
+            const code = getVectorGroupCode();
+            const container = document.getElementById('engineering-details');
+
+            const notesMap = {
+                'Dyn11': `
+                    <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200">
+                        <strong>المعيار القياسي لمحولات التوزيع (مثل محول ABB 1600kVA في مصنعك):</strong> يُعد <code dir="ltr" class="font-mono font-bold">Dyn11</code> التوصيل الأكثر انتشاراً في مصر وأوروبا لمحولات خفض الجهد (مثل 11kV / 400V).
+                    </div>
+                    <ul class="list-disc list-inside space-y-2 text-slate-300">
+                        <li><strong>حبس التوافقيات الثالثة (3rd Harmonics):</strong> توصيلة الدلتا في الابتدائي توفر مساراً مغلقاً لدوران تيارات التوافقيات الثالثة الناتجة عن الأحمال غير الخطية، مما يمنع تشوه موجة الجهد في الشبكة.</li>
+                        <li><strong>تغذية الأحمال غير المتزنة:</strong> وجود نقطة التعادل المؤرضة (<code dir="ltr">n</code>) في الثانوي يسمح بتغذية أحمال 3 فاز (400V) وأحمال 1 فاز (230V) مع استقرار جهد التعادل.</li>
+                        <li><strong>فرق الطور:</strong> جهد الثانوي يتقدم على جهد الابتدائي بزاوية <span dir="ltr" class="font-mono text-emerald-400">30°</span> (عقرب الساعات عند 11).</li>
+                    </ul>
+                `,
+                'Dyn5': `
+                    <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200">
+                        <strong>توصيل معكوس القطبية (مثل محول ABB 1000kVA في مصنعك):</strong> مطابق تماماً لـ <code dir="ltr" class="font-mono font-bold">Dyn11</code> في الخصائص الكهربائية، لكن تم قصر الأطراف السفلية للنجمة بدلاً من العلوية.
+                    </div>
+                    <ul class="list-disc list-inside space-y-2 text-slate-300">
+                        <li><strong>لماذا الرقم 5؟</strong> عكس أطراف النجمة يضيف إزاحة قدرها <span dir="ltr" class="font-mono">180°</span> (6 ساعات)، وبما أن <span dir="ltr" class="font-mono">11 - 6 = 5</span>، يشير عقرب الساعات إلى الرقم 5 (<span dir="ltr" class="font-mono">150° Lag</span>).</li>
+                        <li><strong>تحذير التشغيل:</strong> يعمل المحول بشكل طبيعي تماماً منفرداً لتغذية أي أحمال أو محركات، لكن <strong>يستحيل ربطه على التوازي</strong> مع محول <code dir="ltr">Dyn11</code>.</li>
+                    </ul>
+                `,
+                'Dyn1': `
+                    <div class="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-200">
+                        <strong>المعيار الأمريكي لمحولات التوزيع (<code dir="ltr" class="font-mono font-bold">Dyn1</code>):</strong> يستخدم بكثرة في شبكات أمريكا الشمالية وبعض التطبيقات الصناعية الخاصة.
+                    </div>
+                    <ul class="list-disc list-inside space-y-2 text-slate-300">
+                        <li><strong>الفرق عن Dyn11:</strong> يتم عكس ترتيب قفل أضلاع الدلتا في الابتدائي، فيتأخر جهد الثانوي بزاوية <span dir="ltr" class="font-mono text-amber-400">30°</span> (الساعة 1) بدلاً من أن يتقدم.</li>
+                        <li><strong>تطبيقات الـ 12-Pulse Rectifier:</strong> يُستخدم محول <code dir="ltr">Dyn1</code> مع محول <code dir="ltr">Dyn11</code> (أو <code dir="ltr">Yyn0</code>) لتغذية مقومات القدرة الكبيرة وإلغاء التوافقيات من الرتبة 5 و 7.</li>
+                    </ul>
+                `
+            };
+
+            if (notesMap[code]) {
+                container.innerHTML = notesMap[code];
+            } else {
+                container.innerHTML = `
+                    <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200">
+                        <strong>تحليل المجموعة <code dir="ltr" class="font-mono text-amber-400 font-bold">${code}</code>:</strong>
+                        ملفات الجهد العالي موصلة <strong>${state.hv === 'D' ? 'دلتا (Delta)' : 'نجمة (Star)'}</strong> وملفات الجهد المنخفض موصلة <strong>${state.lv === 'd' ? 'دلتا (delta)' : 'نجمة (star)'}</strong> بزاوية إزاحة <span dir="ltr" class="font-mono text-cyan-300">${state.clock * 30}°</span>.
+                    </div>
+                    <ul class="list-disc list-inside space-y-2 text-slate-300">
+                        <li><strong>تطبيقات Yd11 / Yd1:</strong> تُستخدم بكثرة في <strong>محطات التوليد (Step-Up Transformers)</strong> لرفع جهد المولدات إلى جهد النقل العالي، حيث توفر النجمة في الجهد العالي نقطة تعادل للتأريض وتقلل تكلفة العزل.</li>
+                        <li><strong>تطبيقات Yyn0:</strong> تُستخدم في محولات القدرة الصغيرة والمتوسطة، لكنها أضعف في التعامل مع الأحمال غير المتزنة والتوافقيات الثالثة لعدم وجود ملف دلتا.</li>
+                    </ul>
+                `;
+            }
+        }
+
+        /**
+         * Parallel Operation Compatibility Checker
+         */
+        function updateParallelChecker() {
+            const tr1Code = getVectorGroupCode();
+            const tr1Clock = state.clock;
+            const tr2Code = selParTr2.value;
+
+            // Extract clock number from tr2Code
+            const match = tr2Code.match(/(\d+)$/);
+            const tr2Clock = match ? parseInt(match[1], 10) : 0;
+
+            const hourDiff = Math.abs(tr1Clock - tr2Clock);
+            const minHourDiff = Math.min(hourDiff, 12 - hourDiff);
+            const angleDiff = minHourDiff * 30;
+
+            const resBox = document.getElementById('parallel-result-box');
+
+            if (angleDiff === 0) {
+                resBox.className = 'p-4 rounded-xl border bg-emerald-950/50 border-emerald-500/50 text-emerald-200 space-y-1.5';
+                resBox.innerHTML = `
+                    <div class="flex items-center justify-between font-bold text-sm text-emerald-400">
+                        <span>✅ التوصيل على التوازي آمن (متطابق الزاوية)</span>
+                        <span dir="ltr" class="font-mono">Δθ = 0°</span>
+                    </div>
+                    <p class="text-xs leading-relaxed text-slate-300">
+                        كلا المحولين (<code dir="ltr" class="font-mono font-bold">${tr1Code}</code> و <code dir="ltr" class="font-mono font-bold">${tr2Code}</code>) لهما نفس زاوية الطور تماماً. (تأكد أيضاً من تساوي نسبة التحويل ومعاوقة القصر <code dir="ltr">Z%</code> قبل الغلق).
+                    </p>
+                `;
+            } else {
+                resBox.className = 'p-4 rounded-xl border bg-rose-950/60 border-rose-500/60 text-rose-200 space-y-1.5';
+                resBox.innerHTML = `
+                    <div class="flex items-center justify-between font-bold text-sm text-rose-400">
+                        <span>❌ خطر قصر كهربائي (ممنوع التوصيل!)</span>
+                        <span dir="ltr" class="font-mono bg-rose-900/80 px-2 py-0.5 rounded">Δθ = ${angleDiff}°</span>
+                    </div>
+                    <p class="text-xs leading-relaxed text-slate-300">
+                        يوجد فرق طور قدره <strong class="text-white font-mono" dir="ltr">${angleDiff}°</strong> بين المحولين! ربطهما معاً سيولد فرق جهد لحظي ضخم وتيارات دوارة (Circulating Currents) تدمر الملفات فوراً.
+                    </p>
+                `;
+            }
+        }
+
+        // Event Listeners
+        selHv.addEventListener('change', (e) => {
+            state.hv = e.target.value;
+            populateClockSelect();
+            updateAll();
+        });
+
+        selLv.addEventListener('change', (e) => {
+            state.lv = e.target.value;
+            populateClockSelect();
+            updateAll();
+        });
+
+        selNeutral.addEventListener('change', (e) => {
+            state.neutral = e.target.value;
+            updateAll();
+        });
+
+        selClock.addEventListener('change', (e) => {
+            state.clock = parseInt(e.target.value, 10);
+            updateAll();
+        });
+
+        btnToggleGuides.addEventListener('click', () => {
+            state.showGuides = !state.showGuides;
+            btnToggleGuides.textContent = state.showGuides ? 'إخفاء خطوط التوازي' : 'إظهار خطوط التوازي';
+            renderPhasorDiagram();
+        });
+
+        selParTr2.addEventListener('change', updateParallelChecker);
+
+        // Initial Boot
+        populateClockSelect();
+        updateAll();
+    </script>
+</body>
+</html>

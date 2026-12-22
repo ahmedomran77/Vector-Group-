@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  :root {
+    --canvas-bg: #f4f6f8;
+    --panel-bg: #ffffff;
+    --stage-bg: #fafbfc;
+    --hairline: #dce2ea;
+    --blueprint-dot: #cbd5e1;
+    --ink-primary: #0f172a;
+    --ink-muted: #475569;
+  }
+
+  .dark {
+    --canvas-bg: #070b11;
+    --panel-bg: #0d131d;
+    --stage-bg: #090e16;
+    --hairline: #1e293b;
+    --blueprint-dot: #1e2a3c;
+    --ink-primary: #f1f5f9;
+    --ink-muted: #94a3b8;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--canvas-bg);
+    color: var(--ink-primary);
+  }
+
+  body {
+    overflow-x: hidden;
+    min-height: 100vh;
+    background-color: var(--canvas-bg);
+    color: var(--ink-primary);
+  }
+}
+
+.blueprint-grid {
+  background-image: radial-gradient(var(--blueprint-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.clock-hand-transition {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .clock-hand-transition {
+    transition: none;
+  }
+}

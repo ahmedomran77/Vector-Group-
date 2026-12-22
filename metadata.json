@@ -1,0 +1,6 @@
+{
+  "name": "محاكي مجموعات التوصيل الاتجاهية للمحولات",
+  "description": "مختبر هندسي تفاعلي لمحاكاة مجموعات التوصيل الاتجاهية للمحولات وفق مواصفة IEC 60076-11 مع مخطط الملفات والمتجهات والساعة وفاحص التوازي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
